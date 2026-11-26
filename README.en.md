@@ -69,9 +69,15 @@ A single period in the input changes the output of the checkpoint trained on 428
 
 After “я люблю музыку”, the model assigned 67.84% to “музыка” and 7.00% to the period for the input without punctuation. Greedy decoding picked “музыка”. At the same step, 79.57% of the attention weight fell on `music`, which the model had already translated in the previous step. The input period adds a separate token. In this example, it raised the model's probability of a period after “музыку” to 97.63%.
 
-![Attention weights for I love music without a final period](reports/figures/attention-heatmap.png)
+**Without a period · `I love music`**
 
-Columns are source tokens including `<EOS>`. Rows are generated tokens. Color represents the weight assigned to each source position at that decoding step.
+[![Attention heatmap without a period. The translation repeats the word for music](reports/figures/attention-heatmap.png)](reports/figures/attention-heatmap.png)
+
+**With a period · `I love music.`**
+
+[![Attention heatmap with a period. The translation ends without repetition](reports/figures/attention-heatmap-with-period.png)](reports/figures/attention-heatmap-with-period.png)
+
+Columns are source tokens including `<EOS>`. Rows are generated tokens. Each heatmap has its own color scale, so use the numeric labels on the right to compare weights. Click either heatmap to open it at full size.
 
 ## Run on Windows
 
