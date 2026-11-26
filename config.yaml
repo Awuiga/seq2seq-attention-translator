@@ -1,0 +1,9 @@
+train_limit: null
+batch_size: 32
+embedding_dim: 128
+hidden_size: 256
+learning_rate: 0.001
+epochs: 5
+seed: 42
+eval_limit: 1000
+steps: 30

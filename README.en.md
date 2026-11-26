@@ -1,0 +1,116 @@
+# Seq2Seq Attention Translator
+
+[Русский](README.md) · **English**
+
+A PyTorch translator that maps short English sentences to Russian. It extends the [Seq2Seq GRU baseline](https://github.com/Awuiga/seq2seq-gru-translator) with Bahdanau-style additive attention over the encoder outputs.
+
+On the same **1,000 test pairs**, the model trained on 428,319 pairs scored **25.27 BLEU** and **52.27 chrF**. The baseline scored 24.31 BLEU and 48.53 chrF.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["English tokens"] --> B["Embedding → GRU encoder"]
+    B -->|"All encoder outputs"| C["Additive attention"]
+    B -->|"Initial decoder state"| D["GRU decoder"]
+    D -->|"Previous decoder state"| C
+    C -->|"Weighted context"| D
+    E["Previous Russian token embedding"] --> D
+    D --> F["Linear projection → logits"]
+```
+
+The encoder packs padded sequences. At each step, attention scores each encoder output using the previous decoder state and masks padding before softmax. The weighted context is concatenated with the previous token's embedding. Training uses teacher forcing and cross-entropy that ignores padding. Inference uses greedy decoding and stops at `<EOS>` or after 30 steps.
+
+## Data and experiment
+
+The ManyThings English–Russian export from Tatoeba yields 534,565 pairs after filtering to 15 words per side. The split groups by exact English source string and has **428,319 train**, **52,986 validation**, and **53,260 test** pairs. [Dataset source, attribution, and SHA-256](data/README.md)
+
+All sizes share vocabularies built on the full training split. Smaller subsets are nested prefixes of a single shuffle. The tokenizer lowercases text and separates words and punctuation. The collator pads each batch dynamically.
+
+| Setting | Value |
+|---|---|
+| Batch size | 32 |
+| Embedding / hidden size | 128 / 256 |
+| Optimizer | AdamW, learning rate 0.001 |
+| Epochs | 5 |
+| Seed | 42 |
+| Checkpoint selection | Lowest validation loss |
+| Evaluation | 1,000 fixed test pairs, SacreBLEU 2.6.0 |
+
+Both architectures use the same number of optimizer updates at a given size. The update count increases with corpus size because every run goes through five epochs. The attention model has additional parameters.
+
+## Results
+
+| Training pairs | Train loss | Validation loss | BLEU, GRU | BLEU, +attention | chrF, GRU | chrF, +attention |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 2.1136 | 3.5281 | 4.85 | **8.11** | 18.48 | **23.04** |
+| 30,000 | 1.0720 | 2.6016 | 8.22 | **14.11** | 26.18 | **34.07** |
+| 100,000 | 0.7666 | 1.8775 | 15.16 | **20.11** | 37.42 | **44.72** |
+| 200,000 | 0.7819 | 1.5459 | 19.01 | **23.96** | 43.99 | **49.90** |
+| 428,319 | 0.8404 | 1.2682 | 24.31 | **25.27** | 48.53 | **52.27** |
+
+Losses are from epoch 5 of the attention runs. Attention scores come from rerunning evaluation on the saved weights. Baseline scores come from the earlier verified release. The reconstructed evaluation samples matched in both content and order. The attention model scored higher at every size. At full size the gap was **+0.96 BLEU** and **+3.74 chrF**. One run per size leaves uncertainty across seeds.
+
+![BLEU and chrF comparison](reports/figures/quality-comparison.png)
+
+![Train and validation loss by epoch](reports/figures/loss-by-epoch.png)
+
+[Original scores](reports/original) · [Verified scores](reports/verified) · [Training history](reports/history) · [GRU baseline](reports/baseline)
+
+## Examples and attention weights
+
+These examples come from the checkpoint trained on 428,319 pairs. The last output changes the day of the week.
+
+| English input | Model translation |
+|---|---|
+| My brother bought a new car yesterday. | мой брат купил новую машину вчера. |
+| The weather is beautiful today. | погода сегодня прекрасная. |
+| The committee postponed the meeting until Thursday. | комитет отложил встречу до воскресенья. |
+
+The heatmap uses `I love music` without punctuation. The generated sentence repeats the word for music: «я люблю музыку музыка.»
+
+![Attention weights for I love music](reports/figures/attention-heatmap.png)
+
+Columns are source tokens including `<EOS>`. Rows are generated tokens. Color represents the weight assigned to each source position at that decoding step.
+
+## Run on Windows
+
+Verified with Python 3.13.2 and PyTorch 2.10.0+cu126. Scripts select CUDA when available and otherwise use CPU.
+
+```powershell
+git clone https://github.com/Awuiga/seq2seq-attention-translator.git
+cd seq2seq-attention-translator
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+
+Invoke-WebRequest 'https://www.manythings.org/anki/rus-eng.zip' -OutFile rus-eng.zip
+Expand-Archive rus-eng.zip -DestinationPath data
+Get-FileHash data/rus.txt -Algorithm SHA256
+```
+
+Check the hash before reusing a checkpoint. Changing the data or row order can change the split and token IDs. Set `train_limit` in `config.yaml` to `10000`, `30000`, `100000`, `200000`, or `null` for the full training split. [Expected hash](data/README.md)
+
+```powershell
+python src/train.py
+python src/predict.py "I love music"
+python src/evaluate.py
+python src/visualize_attention.py
+```
+
+Training writes `model_<train_size>.pt` and `history_<train_size>.csv`. Prediction, evaluation, and attention visualization use the checkpoint for the selected size. Evaluation writes `result_<train_size>.csv` in the root. The attention script saves `attention_heatmap.png` for `I love music`.
+
+```powershell
+python src/test_model.py
+python plot_results.py
+```
+
+The first command checks that gradients reach the attention layer. The second rebuilds the experiment plots from the included CSVs.
+
+## Layout and limitations
+
+- `src/` contains preprocessing, model, training, prediction, evaluation, and attention visualization.
+- `reports/` contains the source and verified scores, loss histories, baseline data, and figures.
+- `config.yaml` and `requirements.txt` define the run settings and dependencies.
+
+Word-level tokenization maps unknown words to `<UNK>`. Short training examples and greedy decoding limit performance on longer inputs. Grouping by exact source string can leave near-duplicates across splits. Subwords, beam search, and multiple runs per size are useful next experiments. [Verification](VERIFICATION.md)
