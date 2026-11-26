@@ -8,16 +8,7 @@ On the same **1,000 test pairs**, the model trained on 428,319 pairs scored **25
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A["English tokens"] --> B["Embedding → GRU encoder"]
-    B -->|"All encoder outputs"| C["Additive attention"]
-    B -->|"Initial decoder state"| D["GRU decoder"]
-    D -->|"Previous decoder state"| C
-    C -->|"Weighted context"| D
-    E["Previous Russian token embedding"] --> D
-    D --> F["Linear projection → logits"]
-```
+[![Architecture showing source encoding and a single GRU decoder step with Bahdanau attention](reports/figures/architecture-en.png)](reports/figures/architecture-en.png)
 
 The encoder packs padded sequences. At each step, attention scores each encoder output using the previous decoder state and masks padding before softmax. The weighted context is concatenated with the previous token's embedding. Training uses teacher forcing and cross-entropy that ignores padding. Inference uses greedy decoding and stops at `<EOS>` or after 30 steps.
 
