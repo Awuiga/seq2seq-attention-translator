@@ -58,9 +58,18 @@ These examples come from the checkpoint trained on 428,319 pairs. The last outpu
 | The weather is beautiful today. | погода сегодня прекрасная. |
 | The committee postponed the meeting until Thursday. | комитет отложил встречу до воскресенья. |
 
-The heatmap uses `I love music` without punctuation. The generated sentence repeats the word for music: «я люблю музыку музыка.»
+### Punctuation sensitivity and repetition
 
-![Attention weights for I love music](reports/figures/attention-heatmap.png)
+A single period in the input changes the output of the checkpoint trained on 428,319 pairs.
+
+| Input | Model translation |
+|---|---|
+| `I love music` | я люблю музыку музыка. |
+| `I love music.` | я люблю музыку. |
+
+After “я люблю музыку”, the model assigned 67.84% to “музыка” and 7.00% to the period for the input without punctuation. Greedy decoding picked “музыка”. At the same step, 79.57% of the attention weight fell on `music`, which the model had already translated in the previous step. The input period adds a separate token. In this example, it raised the model's probability of a period after “музыку” to 97.63%.
+
+![Attention weights for I love music without a final period](reports/figures/attention-heatmap.png)
 
 Columns are source tokens including `<EOS>`. Rows are generated tokens. Color represents the weight assigned to each source position at that decoding step.
 
@@ -103,5 +112,7 @@ The first command checks that gradients reach the attention layer. The second re
 - `src/` contains preprocessing, model, training, prediction, evaluation, and attention visualization.
 - `reports/` contains the source and verified scores, loss histories, baseline data, and figures.
 - `config.yaml` and `requirements.txt` define the run settings and dependencies.
+
+The model is sensitive to punctuation and can repeat a word it has already translated. See the [example with and without a final period](#punctuation-sensitivity-and-repetition).
 
 Word-level tokenization maps unknown words to `<UNK>`. Short training examples and greedy decoding limit performance on longer inputs. Grouping by exact source string can leave near-duplicates across splits. Subwords, beam search, and multiple runs per size are useful next experiments. [Verification](VERIFICATION.md)
