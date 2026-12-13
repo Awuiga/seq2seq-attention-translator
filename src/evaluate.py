@@ -9,7 +9,7 @@ references = []
 eval_limit = config['eval_limit']
 seed = config['seed']
 
-for _, row in test_data.sample(n = eval_limit, random_state = seed).iterrows():
+for index, row in test_data.sample(n = eval_limit, random_state = seed).iterrows():
     predictions.append(translate(row['english']))
     references.append(row['russian'])
 

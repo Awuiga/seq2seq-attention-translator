@@ -64,7 +64,7 @@ def translate(text, return_attention=False):
             if predicted_ids.item() == russian_stoi['<EOS>']:
                 break
             generated_ids.append(predicted_ids.item())
-            decoder_input_ids = predicted_ids
+            decoder_input_ids = predicted_ids 
             attention_history.append(attention_weights)
 
     generated_tokens = []
@@ -78,13 +78,6 @@ def translate(text, return_attention=False):
     text = re.sub(r"\s+([.,!?;:])", r"\1", text)
     if return_attention == True:
         return text, generated_tokens, attention_matrix
-    return text
+    else:
+        return text
 
-
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Translate English text into Russian.")
-    parser.add_argument("text", nargs="?", default="I love music.")
-    args = parser.parse_args()
-    print(translate(args.text))

@@ -40,7 +40,7 @@ class Attention(nn.Module):
         self.score_projection = nn.Linear(hidden_size, 1)
 
     def forward(self, encoder_outputs, hidden, mask):
-
+        
         hidden = hidden.squeeze(dim = 0).unsqueeze(dim = 1)
         encoder_projected = self.encoder_projection(encoder_outputs)
         decoder_projected = self.decoder_projection(hidden)
@@ -66,7 +66,7 @@ class Decoder(nn.Module):
         self.fc = nn.Linear(hidden_size, vocab_size)
 
     def forward(self, decoder_input_ids, hidden, encoder_outputs, mask):
-
+        
         embedded = self.embedding(decoder_input_ids)
         context_vector, attention_weights = self.attention(
             encoder_outputs, hidden, mask

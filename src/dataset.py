@@ -5,13 +5,13 @@ from torch.nn.utils.rnn import pad_sequence
 
 class TranslationDataset(Dataset):
     def __init__(self, pairs, english_stoi, russian_stoi):
-
+        
         self.pairs = pairs
         self.english_stoi = english_stoi
         self.russian_stoi = russian_stoi
 
     def __len__(self):
-
+        
         return len(self.pairs)
 
     def __getitem__(self, index):
@@ -25,7 +25,7 @@ class TranslationDataset(Dataset):
         encoder_input_ids = torch.tensor(encoder_input_ids, dtype = torch.long)
         target_ids = torch.tensor(target_ids, dtype = torch.long)
         return encoder_input_ids, decoder_input_ids, target_ids
-
+    
 def collate_fn(batch):
     encoder_input_ids, decoder_input_ids, target_ids = zip(*batch)
     encoder_input_ids = pad_sequence(

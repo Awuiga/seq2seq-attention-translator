@@ -127,3 +127,4 @@ def encode(text, stoi):
 
     token_ids.append(stoi["<EOS>"])
     return token_ids
+

@@ -12,7 +12,7 @@ On the same **1,000 test pairs**, the model trained on 428,319 pairs scored **25
 
 The encoder packs padded sequences. At each step, attention scores each encoder output using the previous decoder state and masks padding before softmax. The weighted context is concatenated with the previous token's embedding. Training uses teacher forcing and cross-entropy that ignores padding. Inference uses greedy decoding and stops at `<EOS>` or after 30 steps.
 
-## Data and experiment
+## My experiment
 
 The ManyThings English–Russian export from Tatoeba yields 534,565 pairs after filtering to 15 words per side. The split groups by exact English source string and has **428,319 train**, **52,986 validation**, and **53,260 test** pairs. [Dataset source, attribution, and SHA-256](data/README.md)
 
@@ -40,7 +40,11 @@ Both architectures use the same number of optimizer updates at a given size. The
 | 200,000 | 0.7819 | 1.5459 | 19.01 | **23.96** | 43.99 | **49.90** |
 | 428,319 | 0.8404 | 1.2682 | 24.31 | **25.27** | 48.53 | **52.27** |
 
-Losses are from epoch 5 of the attention runs. Attention scores come from rerunning evaluation on the saved weights. Baseline scores come from the earlier verified release. The reconstructed evaluation samples matched in both content and order. The attention model scored higher at every size. At full size the gap was **+0.96 BLEU** and **+3.74 chrF**. One run per size leaves uncertainty across seeds.
+I trained the attention model at five dataset sizes. Losses are from epoch 5 of each run. I compared these runs with my earlier GRU model without attention. At full size the attention model gained **+0.96 BLEU** and **+3.74 chrF**. One run per size leaves uncertainty across seeds.
+
+### Additional verification by Codex
+
+Codex reevaluated all five saved attention checkpoints and checked that the 1,000 test pairs matched the baseline in both content and order. The scores matched my original CSVs. The figures below use the saved histories and verified scores.
 
 ![BLEU and chrF comparison](reports/figures/quality-comparison.png)
 
@@ -60,7 +64,7 @@ These examples come from the checkpoint trained on 428,319 pairs. The last outpu
 
 ### Punctuation sensitivity and repetition
 
-A single period in the input changes the output of the checkpoint trained on 428,319 pairs.
+In my example, a single period in the input changes the output of the checkpoint trained on 428,319 pairs. Codex also checked the token probabilities at the step where repetition occurs.
 
 | Input | Model translation |
 |---|---|
@@ -99,19 +103,18 @@ Check the hash before reusing a checkpoint. Changing the data or row order can c
 
 ```powershell
 python src/train.py
-python src/predict.py "I love music"
+python -c "import sys; sys.path.insert(0, 'src'); from predict import translate; print(translate('I love music'))"
 python src/evaluate.py
 python src/visualize_attention.py
 ```
 
-Training writes `model_<train_size>.pt` and `history_<train_size>.csv`. Prediction, evaluation, and attention visualization use the checkpoint for the selected size. Evaluation writes `result_<train_size>.csv` in the root. The attention script saves `attention_heatmap.png` for `I love music`.
+Training writes `model_<train_size>.pt` and `history_<train_size>.csv`. Importing `translate` from `src/predict.py` loads the selected checkpoint. Replace `I love music` in the command to translate another phrase. Evaluation writes `result_<train_size>.csv` in the project root. The attention script saves `attention_heatmap.png` for `I love music`. To produce the second heatmap, rename the first PNG and set `text` in `src/visualize_attention.py` to `'I love music.'` before rerunning it.
 
 ```powershell
 python src/test_model.py
-python plot_results.py
 ```
 
-The first command checks that gradients reach the attention layer. The second rebuilds the experiment plots from the included CSVs.
+This script checks that gradients reach the attention layer.
 
 ## Layout and limitations
 
